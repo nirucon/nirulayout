@@ -48,7 +48,12 @@ pub fn parse_screens(text: &str) -> Vec<Screen> {
                 start: f[4].trim().parse().ok()?,
                 count: f[5].trim().parse().ok()?,
                 active: f[6].trim().parse().ok()?,
-                layout: f.get(7).map(|s| s.trim().to_string()).unwrap_or_default(),
+                // "scroll 2": the name, then details of the layout.
+                layout: f
+                    .get(7)
+                    .and_then(|s| s.split_whitespace().next())
+                    .unwrap_or_default()
+                    .to_string(),
                 height: f.get(8).and_then(|s| s.trim().parse().ok()).unwrap_or(0),
             })
         })
@@ -183,7 +188,7 @@ mod tests {
     #[test]
     fn screens_parse() {
         let s = parse_screens(
-            "DP-1\t0\t0\t2560\t0\t9\t2\ttile\t1440\nHDMI-1\t2560\t0\t1920\t9\t9\t0\tscroll\t1080\nbad line\n",
+            "DP-1\t0\t0\t2560\t0\t9\t2\ttile\t1440\nHDMI-1\t2560\t0\t1920\t9\t9\t0\tscroll 2\t1080\nbad line\n",
         );
         assert_eq!(s.len(), 2);
         assert_eq!(s[0].desktop(), 2);

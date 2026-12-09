@@ -24,5 +24,13 @@ The first release, for NIRUX 0.15.0 (phase 9); needs NIRUWM with the phase 9
 - Opens as a small floating dialog centred on the focused screen (from
   `_NIRUWM_MONITORS`); a second start closes it, so one key toggles it.
 - `nirulayout --list [--json]` prints the layouts for scripts.
+- Diagrams for every NIRUWM 0.43 layout (tile, left, bstack,
+  bstack-horizontal, monocle, deck, centered, centeredfloat, grid,
+  gaplessgrid, fibonacci, floating, scroll); an unknown layout is drawn as a
+  grid.
+- A command NIRUWM refuses shows "Could not ..." with its reason and puts
+  the diagrams back to the values NIRUWM last confirmed.
+- Tested end to end against a real NIRUWM 0.43 build in Xvfb
+  (`tests/real-niruwm.sh`).
 - About 3 ms to the first frame with the cached layout list, about 12 ms
   without it (Xvfb on othala, `NIRULAYOUT_TIMING=1`).

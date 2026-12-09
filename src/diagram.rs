@@ -115,6 +115,7 @@ pub enum Shape {
     Spiral,
     Dwindle,
     Grid,
+    GaplessGrid,
     HorizGrid,
     Columns,
     Rows,
@@ -127,13 +128,14 @@ pub fn shape(name: &str) -> Shape {
         "tile" | "tiled" | "tall" | "master" => Shape::Tile,
         "left" | "rtile" | "lefttile" | "mirror" => Shape::Left,
         "bstack" | "bottomstack" | "bottom" => Shape::Bstack,
-        "bstackhoriz" | "bstackh" | "bottomstackhoriz" => Shape::BstackHoriz,
+        "bstack-horizontal" | "bstackhoriz" | "bstackh" | "bottomstackhoriz" => Shape::BstackHoriz,
         "monocle" | "max" | "full" | "tabbed" => Shape::Monocle,
         "deck" => Shape::Deck,
         "centered" | "centeredmaster" | "centre" | "center" => Shape::Centered,
         "centeredfloat" | "centeredfloatingmaster" => Shape::CenteredFloat,
         "fibonacci" | "spiral" => Shape::Spiral,
         "dwindle" => Shape::Dwindle,
+        "gaplessgrid" | "gapless-grid" => Shape::GaplessGrid,
         "horizgrid" | "hgrid" => Shape::HorizGrid,
         "columns" | "col" | "cols" | "threecol" | "3col" => Shape::Columns,
         "rows" | "row" => Shape::Rows,
@@ -168,6 +170,7 @@ pub fn cells(layout: &str, p: &Params) -> Vec<Cell> {
         Shape::Spiral => spiral(n, ratio, true),
         Shape::Dwindle => spiral(n, ratio, false),
         Shape::Grid => grid(n),
+        Shape::GaplessGrid => gapless_grid(n),
         Shape::HorizGrid => horiz_grid(n),
         Shape::Columns => even(n, false),
         Shape::Rows => even(n, true),
@@ -341,6 +344,27 @@ fn grid(n: usize) -> Vec<Cell> {
     out
 }
 
+/// Columns as in dwm's gaplessgrid: as square as fits, the last columns
+/// one window taller when the count does not divide.
+fn gapless_grid(n: usize) -> Vec<Cell> {
+    let mut cols = (1..=n).find(|c| c * c >= n).unwrap_or(1);
+    // Five windows: two columns, not three (dwm's rule).
+    if n == 5 {
+        cols = 2;
+    }
+    let base = n / cols;
+    let extra = n % cols;
+    let w = 1.0 / cols as f32;
+    let mut out = Vec::with_capacity(n);
+    for c in 0..cols {
+        let rows = base + usize::from(c >= cols - extra);
+        let x = c as f32 * w;
+        out.extend(slices(rows, 0.0, 1.0).map(|(y, h)| Cell::new(x, y, w, h, Kind::Stack)));
+    }
+    out[0].kind = Kind::Master;
+    out
+}
+
 /// Two rows: the first half of the windows on top.
 fn horiz_grid(n: usize) -> Vec<Cell> {
     if n == 1 {
@@ -428,6 +452,8 @@ mod tests {
         "left",
         "bstack",
         "bstackhoriz",
+        "bstack-horizontal",
+        "gaplessgrid",
         "deck",
         "centered",
         "fibonacci",
@@ -588,6 +614,12 @@ mod tests {
             cells("something-new", &p(4, 0.5, 1)),
             cells("grid", &p(4, 0.5, 1))
         );
+        // Gapless: 5 windows in two columns of 2 and 3; 7 in 3 columns.
+        let cs = cells("gaplessgrid", &p(5, 0.5, 1));
+        assert!(near(cs[0].w, 0.5) && near(cs[0].h, 0.5) && near(cs[2].h, 1.0 / 3.0));
+        let cs = cells("gaplessgrid", &p(7, 0.5, 1));
+        assert!(near(cs[0].w, 1.0 / 3.0) && near(cs[0].h, 0.5) && near(cs[6].h, 1.0 / 3.0));
+        assert_eq!(shape("bstack-horizontal"), Shape::BstackHoriz);
     }
 
     #[test]

@@ -119,6 +119,7 @@ pub struct MonitorState {
     pub layout: String,
     pub ratio: Option<f32>,
     pub masters: Option<usize>,
+    pub column: Option<String>,
 }
 
 /// What the window learns from NIRUWM.
@@ -168,6 +169,13 @@ fn masters(v: &Value) -> Option<usize> {
     v.get("master_count")?.as_u64().map(|m| m as usize)
 }
 
+fn column(v: &Value) -> Option<String> {
+    v.get("scroll")?
+        .get("column_width")?
+        .as_str()
+        .map(str::to_string)
+}
+
 /// One line of `niructl subscribe`, or None for events this window does
 /// not use (and lines it cannot read).
 pub fn parse_event(line: &str) -> Option<Event> {
@@ -189,6 +197,7 @@ pub fn parse_event(line: &str) -> Option<Event> {
                         layout: text(m, "layout"),
                         ratio: ratio(m),
                         masters: masters(m),
+                        column: column(m),
                     })
                     .collect(),
             ))
@@ -204,11 +213,7 @@ pub fn parse_event(line: &str) -> Option<Event> {
             layout: text(&v, "layout"),
             ratio: ratio(&v),
             masters: masters(&v),
-            column: v
-                .get("scroll")
-                .and_then(|s| s.get("column_width"))
-                .and_then(Value::as_str)
-                .map(str::to_string),
+            column: column(&v),
         }),
         "window" => match v.get("change").and_then(Value::as_str) {
             Some("title") | Some("urgent") | Some("focus") => None,

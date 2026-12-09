@@ -103,6 +103,9 @@ pub struct LayoutApp {
     stream_workspace: Option<i64>,
     current: String,
     params: Params,
+    /// The values NIRUWM last confirmed: a command that fails puts the
+    /// diagrams back to them.
+    confirmed: Params,
     aspect: f32,
     recount: bool,
     atoms: Option<xstate::Atoms>,
@@ -143,6 +146,7 @@ impl LayoutApp {
                 windows: s.windows,
                 ..Params::default()
             },
+            confirmed: Params::default(),
             aspect: s.aspect,
             recount: false,
             atoms: None,
@@ -328,6 +332,15 @@ impl LayoutApp {
     }
 
     fn event(&mut self, e: Event) -> bool {
+        let confirms = matches!(e, Event::Hello(_) | Event::Layout { .. });
+        let changed = self.apply_event(e);
+        if confirms {
+            self.confirmed = self.params.clone();
+        }
+        changed
+    }
+
+    fn apply_event(&mut self, e: Event) -> bool {
         match e {
             Event::Hello(mons) => {
                 if let Some(m) = mons.iter().find(|m| m.index == self.monitor) {
@@ -340,6 +353,9 @@ impl LayoutApp {
                     }
                     if let Some(c) = m.masters {
                         self.params.masters = c;
+                    }
+                    if let Some(c) = &m.column {
+                        self.params.column = c.clone();
                     }
                 }
                 self.recount = true;
@@ -411,7 +427,14 @@ impl LayoutApp {
                     return false;
                 }
             }
-            Event::Failed(what, why) => self.say(look::could_not(&what, &why), Tone::Error),
+            Event::Failed(what, why) => {
+                let windows = self.params.windows;
+                self.params = Params {
+                    windows,
+                    ..self.confirmed.clone()
+                };
+                self.say(look::could_not(&what, &why), Tone::Error)
+            }
             Event::Lost => return false,
         }
         true

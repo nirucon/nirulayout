@@ -113,7 +113,14 @@ cargo build --release --locked
 cargo test --locked
 sh tests/cli-smoke.sh target/release/nirulayout
 cargo test --locked --release --test xvfb -- --ignored   # needs Xvfb, xdotool, xprop, xwd
+tests/real-niruwm.sh ../niruwm/target/release 955       # against a real NIRUWM build
 ```
+
+`tests/real-niruwm.sh` runs a real NIRUWM (with its own HOME, configuration and
+a PATH holding only `niructl`) in a private Xvfb with a few xterms, and checks
+placement, `--list`, layout, ratio and master changes, live updates from
+outside, Enter, the second start and that no `niructl subscribe` is left
+behind.
 
 The unit tests check the diagram geometry of every layout for every window
 count, master count and ratio (inside the screen, tiled layouts covering it
