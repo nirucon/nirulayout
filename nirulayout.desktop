@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=NIRU Layout
+GenericName=Window layouts
+Comment=Pick the window layout of this workspace from live diagrams
+Keywords=Layout;Layouts;Tile;Tiling;Monocle;Scroll;Master;Windows;Workspace;
+Exec=nirulayout
+Icon=nirulayout
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupNotify=false

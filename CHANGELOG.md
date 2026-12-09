@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+The first release, for NIRUX 0.15.0 (phase 9); needs NIRUWM with the phase 9
+`niructl` commands (`layouts --json`, `layout set/ratio/master/scroll width`,
+`subscribe`).
+
+- Every layout from `niructl layouts --json`, in its order, as a card with a
+  live mini diagram drawn with the number of windows on the focused workspace
+  (at least 1, at most 8), its label, key and description. The layout in use
+  is marked "in use"; the footer repeats the selected layout's description.
+- Arrows or `h`/`j`/`k`/`l` select, `Enter` uses the layout and closes,
+  `Space` or a click uses it and stays open, `Esc` closes, `?`/`F1` show the
+  keys (NIRUKIT's key standard and help overlay).
+- Master area controls (`-`/`+`, `d`/`i` and buttons) and the Scroll layout's
+  column width presets 1/3, 1/2, 2/3 and full (`1` to `4`, `w`), through
+  `niructl layout ratio set`, `layout master set` and `layout scroll width`.
+- Live: `niructl subscribe` (layout, workspace and window events) updates the
+  diagrams, the layout in use, the ratio, master count and column width while
+  the window is open; the window count comes from the X server
+  (`_NET_CLIENT_LIST`). The stream is started again after it ends (a
+  `restart-wm`), with a backoff, and ends with the window.
+- Opens as a small floating dialog centred on the focused screen (from
+  `_NIRUWM_MONITORS`); a second start closes it, so one key toggles it.
+- `nirulayout --list [--json]` prints the layouts for scripts.
+- About 3 ms to the first frame with the cached layout list, about 12 ms
+  without it (Xvfb on othala, `NIRULAYOUT_TIMING=1`).
