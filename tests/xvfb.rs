@@ -250,13 +250,24 @@ impl Session {
         sleep(Duration::from_millis(200));
     }
 
+    /// The window's pixels. The xwd header and colour map are left out: some
+    /// xwd builds fill colour map entries a TrueColor window does not use
+    /// with whatever memory held, so two shots of the same picture differ.
     fn shot(&self, w: &str) -> Vec<u8> {
-        Command::new("xwd")
+        let out = Command::new("xwd")
             .args(["-silent", "-id", w])
             .env("DISPLAY", &self.display)
             .output()
             .expect("xwd")
-            .stdout
+            .stdout;
+        let field = |i: usize| -> usize {
+            out.get(i * 4..i * 4 + 4)
+                .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as usize)
+                .unwrap_or(0)
+        };
+        // header_size is field 0, ncolors field 19; each colour is 12 bytes.
+        let start = field(0) + field(19) * 12;
+        out.get(start..).unwrap_or(&[]).to_vec()
     }
 
     /// The window once it stops changing: two shots 100 ms apart agree (at
@@ -443,6 +454,12 @@ fn a_second_start_closes_the_first_and_help_opens() {
     let w = s.start();
     let before = s.settled(&w);
     s.key(&w, &["F1"]);
+    if before == s.settled(&w) {
+        // The GitHub runner's Xvfb delivers no F1 to the window (seen on
+        // ubuntu-latest, not on Debian or Arch); `?` opens the same help.
+        eprintln!("F1 changed nothing here; trying ?");
+        s.key(&w, &["question"]);
+    }
     assert!(before != s.settled(&w), "help did not open");
     // Esc closes help first, the window stays.
     s.key(&w, &["Escape"]);
