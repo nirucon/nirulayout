@@ -448,6 +448,22 @@ fn an_old_window_manager_gets_an_explanation_not_a_crash() {
     fs::write(s.root.join("old"), "").unwrap();
     fs::write(s.root.join("nostream"), "").unwrap();
     let w = s.start();
+    // The stream is asked for a few times, then no more.
+    sleep(Duration::from_secs(12));
+    let subs = s
+        .log()
+        .iter()
+        .filter(|l| l.starts_with("subscribe"))
+        .count();
+    assert!((2..=6).contains(&subs), "{subs} subscribe runs");
+    sleep(Duration::from_secs(2));
+    assert_eq!(
+        s.log()
+            .iter()
+            .filter(|l| l.starts_with("subscribe"))
+            .count(),
+        subs
+    );
     let out = s.command().arg("--list").output().unwrap();
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("could not list the layouts"));

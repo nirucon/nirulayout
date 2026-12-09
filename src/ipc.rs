@@ -218,6 +218,9 @@ pub fn parse_event(line: &str) -> Option<Event> {
     }
 }
 
+/// Stream runs in a row without one event before the window stops asking.
+pub const MAX_EMPTY_RUNS: u32 = 6;
+
 /// The queue between the worker threads and the window.
 #[derive(Clone)]
 pub struct Feed {
@@ -272,11 +275,13 @@ impl Feed {
 
     /// Follow `niructl subscribe` until [`Feed::stop`]: started again after
     /// it ends, with a backoff of 0.25 s doubling to 5 s (reset once a
-    /// stream delivered events), so a `restart-wm` is followed.
+    /// stream delivered events), so a `restart-wm` is followed; given up
+    /// after [`MAX_EMPTY_RUNS`] runs in a row that delivered nothing.
     pub fn follow(&self) {
         let me = self.clone();
         std::thread::spawn(move || {
             let mut backoff = Duration::from_millis(250);
+            let mut empty = 0;
             while !me.stop.load(Ordering::Relaxed) {
                 let got = me.stream_once();
                 if me.stop.load(Ordering::Relaxed) {
@@ -285,6 +290,15 @@ impl Feed {
                 me.push(Event::Lost);
                 if got {
                     backoff = Duration::from_millis(250);
+                    empty = 0;
+                } else {
+                    empty += 1;
+                }
+                // A NIRUWM without the stream (or no niructl) never answers:
+                // stop asking after about ten seconds; the X server still
+                // tells the window about windows, workspaces and layouts.
+                if empty >= MAX_EMPTY_RUNS {
+                    break;
                 }
                 std::thread::sleep(backoff);
                 backoff = (backoff * 2).min(Duration::from_secs(5));
