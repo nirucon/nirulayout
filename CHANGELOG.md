@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-09)
 
 The first release, for NIRUX 0.15.0 (phase 9); needs NIRUWM with the phase 9
 `niructl` commands (`layouts --json`, `layout set/ratio/master/scroll width`,
