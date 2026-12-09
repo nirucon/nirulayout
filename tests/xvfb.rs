@@ -259,6 +259,21 @@ impl Session {
             .stdout
     }
 
+    /// The window once it stops changing: two shots 100 ms apart agree (at
+    /// most 3 s). A slow machine may still be painting after a fixed sleep.
+    fn settled(&self, w: &str) -> Vec<u8> {
+        let start = Instant::now();
+        let mut last = self.shot(w);
+        loop {
+            sleep(Duration::from_millis(100));
+            let now = self.shot(w);
+            if now == last || start.elapsed() > Duration::from_secs(3) {
+                return now;
+            }
+            last = now;
+        }
+    }
+
     fn event(&self, line: &str) {
         use std::io::Write;
         let mut f = fs::OpenOptions::new()
@@ -371,11 +386,10 @@ fn follows_the_event_stream_and_survives_its_end() {
     s.clients(2, 2);
     let w = s.start();
     s.wait_log("subscribe --events layout,workspace,window");
-    sleep(Duration::from_millis(200));
-    let before = s.shot(&w);
+    let before = s.settled(&w);
     s.event(r#"{"event":"layout","monitor":1,"workspace":3,"layout":"monocle","master_ratio":0.7,"master_count":1,"scroll":null}"#);
     sleep(Duration::from_millis(400));
-    let after = s.shot(&w);
+    let after = s.settled(&w);
     assert!(before != after, "a layout event changed nothing");
     // An event for another screen changes nothing.
     s.event(r#"{"event":"layout","monitor":0,"workspace":1,"layout":"grid","master_ratio":0.3,"master_count":3,"scroll":null}"#);
@@ -427,9 +441,9 @@ fn follows_the_event_stream_and_survives_its_end() {
 fn a_second_start_closes_the_first_and_help_opens() {
     let mut s = Session::new();
     let w = s.start();
-    let before = s.shot(&w);
+    let before = s.settled(&w);
     s.key(&w, &["F1"]);
-    assert!(before != s.shot(&w), "help did not open");
+    assert!(before != s.settled(&w), "help did not open");
     // Esc closes help first, the window stays.
     s.key(&w, &["Escape"]);
     assert!(s.app.as_mut().unwrap().try_wait().unwrap().is_none());
