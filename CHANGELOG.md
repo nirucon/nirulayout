@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (2026-12-12)
+
+Nirufont via NIRUKIT 0.11.0; old fonts remain the fallback. The text is
+drawn in Nirufont Mono (NIRUKIT's font pattern: Nirufont Mono,
+JetBrainsMono Nerd Font, JetBrains Mono, DejaVu Sans Mono) when Nirufont
+is installed; without it the app looks as before. A `font_path` the user
+set still wins.
+
 ## 0.1.0 (2026-12-09)
 
 The first release, for NIRUX 0.15.0 (phase 9); needs NIRUWM with the phase 9
